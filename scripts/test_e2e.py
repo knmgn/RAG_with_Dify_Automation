@@ -32,6 +32,13 @@ STATE_FILE = REPO_ROOT / "scripts" / ".provision_state.json"
 API_KEY_NAME = "e2e-test"
 # Opening words of the system prompt's fixed refusal (§1-2).
 FALLBACK = "No explicit provision"
+# The whole refusal. It must come back alone and unaltered: the Slack bridge
+# detects it to escalate to a human.
+FULL_FALLBACK = (
+    "No explicit provision covering your question was found in the internal policy "
+    "(NL-HR-RG-2024-007). Please contact People Operations directly "
+    "(ext. 1234 / people-ops@nexus-logistics.example.com)."
+)
 
 PASS = "\033[0;32m[PASS]\033[0m"
 FAIL = "\033[0;31m[FAIL]\033[0m"
@@ -117,6 +124,7 @@ def main() -> int:
     answer = ask(base_url, api_key, "Do I get an allowance if I adopt a cat?").get("answer", "")
     checks = {
         "refuses instead of inventing": FALLBACK in answer,
+        "is exactly the fixed message, nothing added": answer.strip() == FULL_FALLBACK,
         "names the responsible team (People Operations)": "People Operations" in answer,
         "gives the extension (ext. 1234)": "1234" in answer,
     }

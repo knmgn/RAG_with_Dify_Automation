@@ -193,10 +193,11 @@ Afterwards, run `python3 scripts/export_n8n_workflows.py` to update the JSON in 
 | The LLM used | `LLM_MODEL` in the same file |
 | Number of results and threshold | `TOP_K` / `SCORE_THRESHOLD` in `scripts/provision_knowledge.py` |
 
-After editing:
+After editing, overwrite the app in place. `--update` keeps the app's API keys (the Slack bridge
+uses one) and conversation logs; `--recreate` deletes both:
 
 ```bash
-python3 scripts/provision_chatflow.py --recreate
+python3 scripts/provision_chatflow.py --update
 python3 scripts/test_e2e.py
 ```
 
@@ -311,7 +312,7 @@ OpenAI is the only external charge.
 
 - **Embeddings:** rebuilding for one policy (about 15,000 characters) costs well under USD 0.01 per
   run, and only on revision
-- **LLM (gpt-4o-mini):** each question sends roughly 2,000–5,000 input tokens (system prompt plus
+- **LLM (gpt-6-luna):** each question sends roughly 2,000–5,000 input tokens (system prompt plus
   four retrieved chunks). Cost scales with the number of questions
 
 Check OpenAI's pricing page for current rates.
