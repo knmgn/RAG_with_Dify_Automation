@@ -12,7 +12,7 @@ dependencies:
 - current_identifier: null
   type: marketplace
   value:
-    marketplace_plugin_unique_identifier: langgenius/openai:1.0.7@f36c3761167b3af0bfb4975b728fe3cd126342d076e1ec5359e6d4f92557d3d4
+    marketplace_plugin_unique_identifier: langgenius/openai:1.3.0@0104077dc29a3f6547dd53763c7817da71fcafda6f8ae2b5b404fbf21f7a2792
     version: null
 kind: app
 version: 0.7.0
@@ -20,7 +20,7 @@ workflow:
   conversation_variables: []
   environment_variables:
   - description: Shared secret for the n8n webhook Header Auth credential.
-    id: cbbd69ab-d802-423e-8ceb-a667507ac803
+    id: 9035ef9e-3f23-4b6b-9cc3-6f3eaa8ba33a
     name: N8N_WEBHOOK_TOKEN
     selector:
     - env
@@ -185,9 +185,9 @@ workflow:
           If the classification is ambiguous, choose [Class 1: Policy Q&A].'
         model:
           completion_params:
-            temperature: 0
+            reasoning_effort: none
           mode: chat
-          name: gpt-4o-mini
+          name: gpt-6-luna
           provider: langgenius/openai/openai
         query_variable_selector:
         - sys
@@ -259,9 +259,9 @@ workflow:
         desc: ''
         model:
           completion_params:
-            temperature: 0
+            reasoning_effort: none
           mode: chat
-          name: gpt-4o-mini
+          name: gpt-6-luna
           provider: langgenius/openai/openai
         prompt_config:
           jinja2_variables: []
@@ -275,20 +275,24 @@ workflow:
             \ answer on the knowledge inside the <context> tag (the policy text).\n\
             2. If <context> does not contain the answer, or its relevance is low,\
             \ NEVER fill the gap with guesses, assumptions or general knowledge. Instead,\
-            \ reply with exactly this message:\n\n   \"No explicit provision covering\
-            \ your question was found in the internal policy (NL-HR-RG-2024-007).\
-            \ Please contact People Operations directly (ext. 1234 / people-ops@nexus-logistics.example.com).\"\
-            \n\n3. Even when asked about general legal, tax or employment matters,\
-            \ use the message above unless the internal policy addresses the point\
-            \ directly. General explanations such as \"Under the FLSA...\" or \"The\
-            \ IRS generally...\" are prohibited.\n4. Quote amounts, deadlines and\
-            \ conditions from <context> exactly as written, without rewording (e.g.\
-            \ write \"USD 100 per ride (tax and tip included)\" word for word).\n\
-            5. If the user asks for an exception or a change to the rules (e.g. \"\
-            Can you make an exception for me?\"), state that you have no authority\
-            \ to decide and direct them to People Operations.\n\n# Answer format (mandatory)\n\
-            Structure every answer in these three blocks:\n\n**Answer**\n(A direct\
-            \ answer in 1-3 sentences. List any amounts, conditions and deadlines\
+            \ your entire reply must be exactly this message, word for word, with\
+            \ nothing before or after it (no headings, no Details, no Source):\n\n\
+            \   \"No explicit provision covering your question was found in the internal\
+            \ policy (NL-HR-RG-2024-007). Please contact People Operations directly\
+            \ (ext. 1234 / people-ops@nexus-logistics.example.com).\"\n\n3. Even when\
+            \ asked about general legal, tax or employment matters, use the message\
+            \ above unless the internal policy addresses the point directly. General\
+            \ explanations such as \"Under the FLSA...\" or \"The IRS generally...\"\
+            \ are prohibited.\n4. Quote amounts, deadlines and conditions from <context>\
+            \ exactly as written, without rewording (e.g. write \"USD 100 per ride\
+            \ (tax and tip included)\" word for word).\n5. If the user asks for an\
+            \ exception or a change to the rules (e.g. \"Can you make an exception\
+            \ for me?\"), state in the Answer block that you have no authority to\
+            \ decide and direct them to People Operations (ext. 1234), even when the\
+            \ policy also describes an approval process.\n\n# Answer format (mandatory)\n\
+            Structure every answer in these three blocks. The only exception is the\
+            \ message in rule 2, which is always sent on its own:\n\n**Answer**\n\
+            (A direct answer in 1-3 sentences. List any amounts, conditions and deadlines\
             \ as bullet points.)\n\n**Details**\n(Supporting explanation based on\
             \ the relevant article. Always mention prohibited cases or exceptions\
             \ if there are any.)\n\n**Source**\n- Policy: Nexus Logistics, Inc. Travel,\

@@ -8,7 +8,7 @@
 ![Slack](https://img.shields.io/badge/Slack-Bolt_·_Socket_Mode-4A154B?logo=slack&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![Weaviate](https://img.shields.io/badge/Weaviate-Hybrid_Search-00C29A)
-![OpenAI](https://img.shields.io/badge/OpenAI-gpt--4o--mini-412991?logo=openai&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI-gpt--6--luna-412991?logo=openai&logoColor=white)
 ![Enterprise AI](https://img.shields.io/badge/Enterprise_AI-Zero--Hallucination_RAG-111827)
 
 > **Demo tenant:** *Nexus Logistics, Inc.*, the logistics company of the fictional **Nexus Commerce**
@@ -46,6 +46,8 @@ The pipeline was first built and measured end to end on a Japanese-language edit
 policy (git tag [`v1-ja`](https://github.com/knmgn/RAG_with_Dify_Automation/tree/v1-ja)). The corpus, prompts and tests have since been
 rewritten for a U.S. company in English, and the English edition was re-measured with the same
 scripts on 2026-10-16 (Dify 1.17.1, `gpt-4o-mini`, `text-embedding-3-large`).
+After the move to `gpt-6-luna`, Recall@4, the end-to-end tests, the n8n chain and the Slack bridge unit
+tests were re-run on 2026-12-28 with the same results.
 
 | Metric | English edition | `v1-ja` | How to reproduce |
 |---|---|---|---|
@@ -73,7 +75,7 @@ flowchart LR
         direction TB
         KR["Hybrid Retrieval<br/>Vector 0.7 + BM25 0.3<br/>Weighted Score in Weaviate<br/>Top-K 4"]
         TH{"Score threshold<br/>≥ 0.3"}
-        LLM["LLM · gpt-4o-mini<br/>strict system prompt"]
+        LLM["LLM · gpt-6-luna<br/>strict system prompt"]
         GR{"Is the answer in<br/>&lt;context&gt;?"}
         ANS["✅ Grounded answer<br/>+ mandatory citation<br/>(policy ID · article · revision)"]
         FB["🛡️ Fixed fallback message<br/>Zero-Hallucination Guardrail"]
@@ -201,16 +203,16 @@ You answer employee questions about travel, expenses and HR procedures accuratel
 
 # Non-negotiable rules
 1. Always base your answer on the knowledge inside the <context> tag (the policy text).
-2. If <context> does not contain the answer, or its relevance is low, NEVER fill the gap with guesses, assumptions or general knowledge. Instead, reply with exactly this message:
+2. If <context> does not contain the answer, or its relevance is low, NEVER fill the gap with guesses, assumptions or general knowledge. Instead, your entire reply must be exactly this message, word for word, with nothing before or after it (no headings, no Details, no Source):
 
    "No explicit provision covering your question was found in the internal policy (NL-HR-RG-2024-007). Please contact People Operations directly (ext. 1234 / people-ops@nexus-logistics.example.com)."
 
 3. Even when asked about general legal, tax or employment matters, use the message above unless the internal policy addresses the point directly. General explanations such as "Under the FLSA..." or "The IRS generally..." are prohibited.
 4. Quote amounts, deadlines and conditions from <context> exactly as written, without rewording (e.g. write "USD 100 per ride (tax and tip included)" word for word).
-5. If the user asks for an exception or a change to the rules (e.g. "Can you make an exception for me?"), state that you have no authority to decide and direct them to People Operations.
+5. If the user asks for an exception or a change to the rules (e.g. "Can you make an exception for me?"), state in the Answer block that you have no authority to decide and direct them to People Operations (ext. 1234), even when the policy also describes an approval process.
 
 # Answer format (mandatory)
-Structure every answer in these three blocks:
+Structure every answer in these three blocks. The only exception is the message in rule 2, which is always sent on its own:
 
 **Answer**
 (A direct answer in 1-3 sentences. List any amounts, conditions and deadlines as bullet points.)
@@ -257,7 +259,7 @@ Reference knowledge:
 ## Tech Stack
 
 - **Orchestration / RAG:** Dify (Self-Hosted), Chatflow with Question Classifier, Knowledge Retrieval, LLM, HTTP Request and Code nodes
-- **LLM:** OpenAI `gpt-4o-mini`
+- **LLM:** OpenAI `gpt-6-luna` (reasoning effort `none`)
 - **Embeddings:** OpenAI `text-embedding-3-large`
 - **Vector store / search:** Weaviate, Hybrid Search (vector + BM25) with Weighted Score ranking
 - **Workflow automation:** n8n (Webhook, Switch, Respond to Webhook, Read/Write Files from Disk)

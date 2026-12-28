@@ -41,7 +41,10 @@ APP_DESCRIPTION = (
 )
 
 LLM_PROVIDER = "langgenius/openai/openai"
-LLM_MODEL = "gpt-4o-mini"
+LLM_MODEL = "gpt-6-luna"
+# gpt-6-luna has no temperature setting in the Dify plugin. Its reasoning defaults
+# to "medium"; "none" keeps latency and output cost down for this extractive task.
+LLM_COMPLETION_PARAMS = {"reasoning_effort": "none"}
 
 CLASS_QA = "1"
 CLASS_FILE = "2"
@@ -56,16 +59,16 @@ You answer employee questions about travel, expenses and HR procedures accuratel
 
 # Non-negotiable rules
 1. Always base your answer on the knowledge inside the <context> tag (the policy text).
-2. If <context> does not contain the answer, or its relevance is low, NEVER fill the gap with guesses, assumptions or general knowledge. Instead, reply with exactly this message:
+2. If <context> does not contain the answer, or its relevance is low, NEVER fill the gap with guesses, assumptions or general knowledge. Instead, your entire reply must be exactly this message, word for word, with nothing before or after it (no headings, no Details, no Source):
 
    "No explicit provision covering your question was found in the internal policy (NL-HR-RG-2024-007). Please contact People Operations directly (ext. 1234 / people-ops@nexus-logistics.example.com)."
 
 3. Even when asked about general legal, tax or employment matters, use the message above unless the internal policy addresses the point directly. General explanations such as "Under the FLSA..." or "The IRS generally..." are prohibited.
 4. Quote amounts, deadlines and conditions from <context> exactly as written, without rewording (e.g. write "USD 100 per ride (tax and tip included)" word for word).
-5. If the user asks for an exception or a change to the rules (e.g. "Can you make an exception for me?"), state that you have no authority to decide and direct them to People Operations.
+5. If the user asks for an exception or a change to the rules (e.g. "Can you make an exception for me?"), state in the Answer block that you have no authority to decide and direct them to People Operations (ext. 1234), even when the policy also describes an approval process.
 
 # Answer format (mandatory)
-Structure every answer in these three blocks:
+Structure every answer in these three blocks. The only exception is the message in rule 2, which is always sent on its own:
 
 **Answer**
 (A direct answer in 1-3 sentences. List any amounts, conditions and deadlines as bullet points.)
@@ -234,8 +237,7 @@ def build_dsl(dataset_id: str, webhook_url: str, webhook_token: str) -> dict[str
         "provider": LLM_PROVIDER,
         "name": LLM_MODEL,
         "mode": "chat",
-        # Deterministic on purpose: this bot quotes amounts and deadlines verbatim.
-        "completion_params": {"temperature": 0},
+        "completion_params": LLM_COMPLETION_PARAMS,
     }
 
     request_body = json.dumps(
@@ -410,7 +412,13 @@ def find_app(console: DifyConsole, name: str) -> dict[str, Any] | None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--recreate", action="store_true", help="delete an existing app of the same name first")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--update",
+        action="store_true",
+        help="overwrite the existing app in place, keeping its id, API keys and conversation logs",
+    )
+    mode.add_argument("--recreate", action="store_true", help="delete an existing app of the same name first")
     args = parser.parse_args()
 
     if not STATE_FILE.exists():
@@ -432,11 +440,14 @@ def main() -> int:
     log(f"[info] webhook  : {webhook_url}")
 
     existing = find_app(console, APP_NAME)
-    if existing:
+    if args.update and not existing:
+        raise SystemExit(f"[FAIL] app '{APP_NAME}' not found. Run without --update to create it.")
+    if existing and not args.update:
         if not args.recreate:
             raise SystemExit(
                 f"[FAIL] app '{APP_NAME}' already exists (id={existing['id']}).\n"
-                "       Re-run with --recreate to replace it."
+                "       Re-run with --update to overwrite it in place, or --recreate to delete it\n"
+                "       (which also deletes its API keys and conversation logs)."
             )
         console.delete(f"/apps/{existing['id']}")
         log(f"[ok]   deleted existing app {existing['id']}")
@@ -444,10 +455,10 @@ def main() -> int:
     dsl = build_dsl(dataset_id, webhook_url, token)
     # JSON is valid YAML, so the importer accepts it directly and we avoid a
     # PyYAML dependency. The canonical YAML comes back from the export below.
-    result = console.post(
-        "/apps/imports",
-        {"mode": "yaml-content", "yaml_content": json.dumps(dsl, ensure_ascii=False)},
-    )
+    payload = {"mode": "yaml-content", "yaml_content": json.dumps(dsl, ensure_ascii=False)}
+    if args.update:
+        payload["app_id"] = existing["id"]
+    result = console.post("/apps/imports", payload)
     if result.get("status") not in ("completed", "completed-with-warnings"):
         raise SystemExit(f"[FAIL] DSL import failed: {json.dumps(result, ensure_ascii=False, indent=2)}")
     app_id = result["app_id"]
