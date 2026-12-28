@@ -100,17 +100,17 @@ python3 scripts/provision_knowledge.py --recreate
 # 3. Measure retrieval quality
 python3 scripts/measure_recall.py --threshold 0.3
 
-# 4. Point the Chatflow at the new knowledge base
-python3 scripts/provision_chatflow.py --recreate
+# 4. Point the Chatflow at the new knowledge base (keeps API keys and conversation logs)
+python3 scripts/provision_chatflow.py --update
 
 # 5. Verify end to end
 python3 scripts/test_e2e.py
 ```
 
-### Why the Chatflow has to be rebuilt too
+### Why the Chatflow has to be updated too
 
-`--recreate` deletes and rebuilds the knowledge base, so **the dataset_id changes**.
-The Chatflow's Knowledge Retrieval node stores the dataset_id directly, so without a rebuild it
+`provision_knowledge.py --recreate` deletes and rebuilds the knowledge base, so **the dataset_id changes**.
+The Chatflow's Knowledge Retrieval node stores the dataset_id directly, so without an update it
 keeps pointing at the old, deleted knowledge base. Skip step 4 and the bot refuses every
 question.
 
@@ -202,7 +202,7 @@ python3 scripts/test_e2e.py
 ```
 
 > 💡 You can also edit directly in the Dify admin UI, but those changes are not recorded in the
-> scripts and are lost the next time `--recreate` runs. The recommended practice is to
+> scripts and are lost the next time `--update` or `--recreate` runs. The recommended practice is to
 > **experiment in the UI, then copy the final version into the script**. You can pull out what
 > you built in the UI via "App → top-right menu → Export DSL".
 
@@ -286,13 +286,19 @@ Even if containers break, the data survives in the bind mounts / volumes.
 cd ~/dify-local/docker && docker compose down && docker compose up -d
 ```
 
-If that does not fix it, rebuild the knowledge base and Chatflow (no data loss, about 5 minutes):
+If that does not fix it, rebuild the knowledge base from the policy file and overwrite the Chatflow
+in place (about 5 minutes). The app's API keys and conversation logs are kept; anything edited only
+in the Dify admin UI is lost:
 
 ```bash
 python3 scripts/provision_knowledge.py --recreate
-python3 scripts/provision_chatflow.py --recreate
+python3 scripts/provision_chatflow.py --update
 python3 scripts/test_e2e.py
 ```
+
+> ⚠️ Use `provision_chatflow.py --recreate` only if the app itself is broken beyond `--update`. It
+> deletes the app **along with its API keys and conversation logs**. Back up first, then issue a new
+> API key and set it in `slack_bridge/.env`, or the Slack bridge stops working.
 
 ---
 
